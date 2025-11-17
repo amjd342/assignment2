@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>🌎 University Explorer</title>
+  <style>
+    body {
+      background: linear-gradient(135deg, #52a3e2 0%, #86f7d7 100%);
+      font-family: 'Segoe UI', Arial, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      transition: background 0.5s;
+    }
+    .container {
+      max-width: 600px;
+      margin: 72px auto 30px auto;
+      background: #fff9;
+      box-shadow: 0 8px 18px #959abf33;
+      border-radius: 22px;
+      padding: 38px 32px 36px 32px;
+      position: relative;
+      z-index: 2;
+    }
+    h2 {
+      color: #13567b;
+      text-align: center;
+      margin-bottom: 16px;
+      font-weight: 600;
+      font-size: 2rem;
+      letter-spacing: 2px;
+    }
+    .emoji {
+      font-size: 2.1rem;
+      margin-right: 7px;
+      vertical-align: middle;
+    }
+    .search-area {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 11px 16px;
+      border-radius: 8px;
+      border: 1.5px solid #b3c1e0;
+      font-size: 1rem;
+      outline: none;
+      box-sizing: border-box;
+      transition: border 0.2s;
+    }
+    input[type="text"]:focus {
+      border: 1.7px solid #197ec7;
+    }
+    button {
+      background: #197ec7;
+      color: white;
+      padding: 10px 22px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: background 0.27s;
+      font-weight: 500;
+    }
+    button:hover {
+      background: #114f89;
+    }
+    #results {
+      margin-top: 16px;
+      min-height: 110px;
+      text-align: center;
+    }
+    .spinner {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 60px;
+      margin: 20px 0;
+    }
+    .spinner:after {
+      content: "";
+      width: 24px; height: 24px;
+      border: 4px solid #197ec7;
+      border-top: 4px solid #f3fafc;
+      border-radius: 50%;
+      display: block;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .university-card {
+      background: #eaf6fb;
+      border-radius: 14px;
+      margin: 18px auto 0 auto;
+      box-shadow: 0 4px 14px #aaa3c733;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 18px 20px;
+      font-size: 1.08rem;
+    }
+    .university-card strong { font-size: 1.17rem; color: #12577b; }
+    .university-card .flag { font-size: 1.3rem; margin-right: 6px; }
+    .university-card a {
+      color: #197ec7;
+      word-break: break-word;
+      text-decoration: none;
+    }
+    .university-card a:hover {
+      text-decoration: underline;
+    }
+    .no-results {
+      margin-top: 25px;
+      font-size: 1.15rem;
+      color: #197ec7;
+    }
+    @media (max-width: 700px) {
+      .container { padding: 16px 2px; }
+      .university-card { padding: 10px 8px; }
+      h2 { font-size: 1.18rem; }
+      .emoji { font-size: 1.39rem; }
+      button { padding: 8px 7px; font-size: .95rem;}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2><span class="emoji">🎓</span>University Explorer</h2>
+    <div class="search-area">
+      <input type="text" id="searchBox" value="King Abdulaziz" placeholder="Enter university name..." />
+      <button onclick="fetchUniversities()">🔍 Search</button>
+    </div>
+    <div id="results"></div>
+  </div>
+  <script>
+    function showSpinner() {
+      document.getElementById('results').innerHTML = '<div class="spinner"></div>';
+    }
+    function flagEmoji(country) {
+      const flags = {
+        "Saudi Arabia": "🇸🇦", "United Kingdom": "🇬🇧", "United States": "🇺🇸",
+        "Canada": "🇨🇦", "Egypt": "🇪🇬", "France": "🇫🇷", "Germany": "🇩🇪",
+        "India": "🇮🇳", "Turkey": "🇹🇷", "Japan": "🇯🇵"
+      };
+      return flags[country] || "🏫";
+    }
+    function fetchUniversities() {
+      const query = document.getElementById('searchBox').value.trim();
+      if (query === "") {
+        document.getElementById('results').innerHTML = '<div class="no-results">Enter a university name 👆</div>';
+        return;
+      }
+      showSpinner();
+      fetch(`http://universities.hipolabs.com/search?name=${encodeURIComponent(query)}`)
+        .then(response => response.json())
+        .then(data => {
+          const resultsDiv = document.getElementById('results');
+          resultsDiv.innerHTML = '';
+          if (data.length === 0) {
+            resultsDiv.innerHTML = '<div class="no-results">No universities found 🥲</div>';
+            return;
+          }
+          data.forEach(university => {
+            const cardDiv = document.createElement('div');
+            cardDiv.className = 'university-card';
+            cardDiv.innerHTML = `
+              <span class="flag">${flagEmoji(university.country)}</span>
+              <strong>${university.name}</strong>
+              <span>Country: ${university.country}</span>
+              <span>Website: <a href="${university.web_pages[0]}" target="_blank">${university.web_pages[0]}</a></span>
+            `;
+            resultsDiv.appendChild(cardDiv);
+          });
+        })
+        .catch(() => {
+          document.getElementById('results').innerHTML = '<div class="no-results">Error fetching data 🤔</div>';
+        });
+    }
+    window.onload = fetchUniversities;
+  </script>
+</body>
+</html>
